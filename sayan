@@ -1,0 +1,323 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Disaster Response Simulator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#eef4ff}
+.wrap{max-width:1050px;margin:auto;padding:25px 16px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:25px}
+h1{font-size:30px;margin:0}
+h2{margin:0 0 8px}
+h3{margin:0 0 12px}
+.muted{color:#9fb0c8;font-size:14px}
+.tag{color:#65d6c4;border:1px solid #34505d;border-radius:20px;padding:7px 12px;font-size:12px}
+.tabs{display:flex;gap:10px;margin-bottom:18px}
+button{border:0;border-radius:9px;padding:11px 15px;font-weight:bold;cursor:pointer}
+button:disabled{opacity:.4;cursor:not-allowed}
+.tab{background:#1b2a40;color:#aabbd0}
+.tab.active{background:#245052;color:white;border:1px solid #65d6c4}
+.primary{background:#65d6c4;color:#08211f}
+.danger{background:#ff6b6b;color:#300b0b}
+.secondary{background:#293c57;color:white}
+.panel{background:#121d30;border:1px solid #2a3a55;border-radius:16px;padding:22px}
+.hidden{display:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}}
+label{display:block;margin:14px 0 6px;color:#c7d4e8;font-size:13px}
+input,select,textarea{width:100%;padding:12px;background:#0b1526;color:white;border:1px solid #354761;border-radius:8px;font:inherit}
+textarea{min-height:80px}
+.alert{margin:18px 0;padding:14px;border-radius:10px;background:#39202a;border:1px solid #82404b}
+.alert.off{background:#17243a;border-color:#354761}
+.status{color:#ff7777;font-size:12px;font-weight:bold}
+.status.on{color:#69d69b}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}
+.stat{background:#0b1526;padding:14px;border-radius:10px;border:1px solid #2a3a55}
+.stat strong{display:block;font-size:25px}
+.stat span{font-size:12px;color:#9fb0c8}
+.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.queue{display:grid;gap:10px;margin-top:15px}
+.item{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;background:#0b1526;border:1px solid #354761;padding:13px;border-radius:10px}
+.priority{text-align:center;padding:8px 3px;border-radius:7px;font-weight:bold}
+.p1{background:#672c38;color:#ffd9d9}
+.p2{background:#60451e;color:#ffe6bc}
+.p3{background:#24456c;color:#d5e7ff}
+small{display:block;color:#9fb0c8;margin:5px 0}
+.empty{padding:25px;text-align:center;color:#9fb0c8;border:1px dashed #354761;border-radius:10px}
+.processed{margin-top:22px}
+.processed-row{padding:10px 2px;border-bottom:1px solid #354761;color:#b9c7d9;font-size:13px}
+.note{color:#879bb7;font-size:12px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+ <div>
+  <h1>Disaster Response Simulator</h1>
+  <div class="muted">Emergency communication and priority scheduling demo</div>
+ </div>
+ <div class="tag">SINGLE LAPTOP DEMO</div>
+</header>
+
+<div class="tabs">
+ <button id="tab1" class="tab active" onclick="showView('survivor')">1. Survivor Interface</button>
+ <button id="tab2" class="tab" onclick="showView('dashboard')">2. Emergency Dashboard</button>
+</div>
+
+<!-- SURVIVOR INTERFACE -->
+<section id="survivor" class="panel">
+ <h2>Survivor / Participant Interface</h2>
+ <div class="muted">Simulate a person's response to a disaster alert.</div>
+
+ <div id="survivorAlert" class="alert off">
+  <strong id="survivorAlertTitle">No active disaster alert</strong>
+  <div class="muted" id="survivorAlertText">Activate an alert from the dashboard first.</div>
+ </div>
+
+ <div class="grid">
+  <div>
+   <label>Participant name</label>
+   <input id="name" value="Survivor A">
+
+   <label>Demo phone number / ID</label>
+   <input id="phone" value="DEMO-001">
+
+   <label>Response type</label>
+   <select id="type">
+    <option value="distress">SOS / Distress — Need Help</option>
+    <option value="medical">Medical Assistance Required</option>
+    <option value="safe">I Am Safe — Normal Update</option>
+   </select>
+
+   <label>Additional message</label>
+   <textarea id="message" placeholder="Describe the situation..."></textarea>
+
+   <div class="actions">
+    <button class="primary" id="sendBtn" onclick="sendResponse()">Submit Response</button>
+    <button class="secondary" onclick="example()">Load Example</button>
+   </div>
+  </div>
+
+  <div>
+   <h3>Demonstration flow</h3>
+   <p class="muted">1. Controller activates a simulated disaster alert.</p>
+   <p class="muted">2. Participants submit their responses here.</p>
+   <p class="muted">3. The dashboard receives and sorts incoming messages.</p>
+   <p class="muted">4. Emergency controller processes the highest-priority message first.</p>
+   <div class="note">This is a browser-based simulation. It does not send real SMS or connect to satellite networks.</div>
+  </div>
+ </div>
+</section>
+
+<!-- EMERGENCY DASHBOARD -->
+<section id="dashboard" class="panel hidden">
+ <h2>Emergency Operations Dashboard</h2>
+ <div class="muted">Incoming emergency responses and priority management.</div>
+
+ <div id="dashboardAlert" class="alert off">
+  <strong id="dashboardTitle">No active disaster alert</strong>
+  <div class="muted" id="dashboardText">Activate an alert to begin.</div>
+  <div class="actions">
+   <button class="danger" id="alertBtn" onclick="toggleAlert()">Activate Disaster Alert</button>
+  </div>
+ </div>
+
+ <div class="stats">
+  <div class="stat"><strong id="pendingCount">0</strong><span>Pending responses</span></div>
+  <div class="stat"><strong id="distressCount">0</strong><span>Critical SOS</span></div>
+  <div class="stat"><strong id="processedCount">0</strong><span>Processed messages</span></div>
+ </div>
+
+ <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap">
+  <h3>Incoming Priority Queue</h3>
+  <div class="actions">
+   <button class="primary" onclick="processNext()">Process Next</button>
+   <button class="secondary" onclick="resetDemo()">Reset Demo</button>
+  </div>
+ </div>
+
+ <div id="queue" class="queue">
+  <div class="empty">No incoming responses yet.</div>
+ </div>
+
+ <div class="processed">
+  <h3>Processed Messages</h3>
+  <div id="processedList" class="muted">Nothing processed yet.</div>
+ </div>
+
+ <div class="note">
+  Priority order: P1 SOS / Distress → P2 Medical → P3 Safe / Normal.
+  Earlier messages are processed first within the same priority.
+ </div>
+</section>
+
+<div class="note" style="text-align:center">
+ Demonstration only · Refreshing the page resets all demo data.
+</div>
+</div>
+
+<script>
+let alertActive=false;
+let pending=[];
+let processed=[];
+let nextId=1;
+
+const priorities={distress:1,medical:2,safe:3};
+const labels={
+ distress:"SOS / DISTRESS",
+ medical:"MEDICAL",
+ safe:"SAFE / NORMAL"
+};
+
+function showView(view){
+ document.getElementById("survivor").classList.toggle("hidden",view!=="survivor");
+ document.getElementById("dashboard").classList.toggle("hidden",view!=="dashboard");
+ document.getElementById("tab1").classList.toggle("active",view==="survivor");
+ document.getElementById("tab2").classList.toggle("active",view==="dashboard");
+ render();
+}
+
+function toggleAlert(){
+ alertActive=!alertActive;
+ render();
+}
+
+function sendResponse(){
+ if(!alertActive){
+  alert("Please activate the disaster alert first.");
+  return;
+ }
+
+ const name=document.getElementById("name").value.trim()||"Anonymous";
+ const phone=document.getElementById("phone").value.trim()||"UNKNOWN";
+ const type=document.getElementById("type").value;
+ const message=document.getElementById("message").value.trim();
+
+ pending.push({
+  id:nextId++,
+  name,
+  phone,
+  type,
+  message,
+  priority:priorities[type],
+  time:new Date()
+ });
+
+ document.getElementById("message").value="";
+ render();
+ alert(labels[type]+" response submitted successfully.");
+}
+
+function processNext(){
+ if(!pending.length){
+  alert("No pending messages.");
+  return;
+ }
+
+ pending.sort((a,b)=>
+  a.priority-b.priority || a.time-b.time || a.id-b.id
+ );
+
+ const item=pending.shift();
+ item.processedAt=new Date();
+ processed.unshift(item);
+ render();
+}
+
+function processById(id){
+ const index=pending.findIndex(x=>x.id===id);
+ if(index===-1)return;
+ const item=pending.splice(index,1)[0];
+ item.processedAt=new Date();
+ processed.unshift(item);
+ render();
+}
+
+function example(){
+ document.getElementById("name").value="Survivor A";
+ document.getElementById("phone").value="DEMO-001";
+ document.getElementById("type").value="distress";
+ document.getElementById("message").value=
+ "Trapped inside a damaged building. Immediate rescue required.";
+}
+
+function resetDemo(){
+ if(!confirm("Clear all responses and reset the simulation?"))return;
+ alertActive=false;
+ pending=[];
+ processed=[];
+ nextId=1;
+ render();
+}
+
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
+}
+
+function render(){
+ const active=alertActive;
+
+ document.getElementById("survivorAlert").classList.toggle("off",!active);
+ document.getElementById("survivorAlertTitle").textContent=
+  active?"Disaster alert is active":"No active disaster alert";
+ document.getElementById("survivorAlertText").textContent=
+  active?"You may now submit your current status.":"Activate an alert from the dashboard first.";
+ document.getElementById("sendBtn").disabled=!active;
+
+ document.getElementById("dashboardAlert").classList.toggle("off",!active);
+ document.getElementById("dashboardTitle").textContent=
+  active?"Disaster alert broadcast simulated":"No active disaster alert";
+ document.getElementById("dashboardText").textContent=
+  active?"Participants can now submit responses.":"Activate an alert to begin.";
+ document.getElementById("alertBtn").textContent=
+  active?"Deactivate Alert":"Activate Disaster Alert";
+ document.getElementById("alertBtn").className=
+  active?"secondary":"danger";
+
+ document.getElementById("pendingCount").textContent=pending.length;
+ document.getElementById("distressCount").textContent=
+  pending.filter(x=>x.type==="distress").length;
+ document.getElementById("processedCount").textContent=processed.length;
+
+ const queue=document.getElementById("queue");
+ const sorted=[...pending].sort((a,b)=>
+  a.priority-b.priority || a.time-b.time || a.id-b.id
+ );
+
+ if(!sorted.length){
+  queue.innerHTML='<div class="empty">No pending responses. Submit a response from the Survivor Interface.</div>';
+ }else{
+  queue.innerHTML=sorted.map(x=>`
+   <div class="item">
+    <div class="priority p${x.priority}">P${x.priority}</div>
+    <div>
+     <strong>${escapeHTML(x.name)} · ${labels[x.type]}</strong>
+     <small>ID: ${escapeHTML(x.phone)} · ${x.time.toLocaleTimeString()}</small>
+     ${escapeHTML(x.message||"No additional details.")}
+    </div>
+    <button class="secondary" onclick="processById(${x.id})">Process</button>
+   </div>
+  `).join("");
+ }
+
+ const list=document.getElementById("processedList");
+ list.innerHTML=processed.length?
+  processed.map(x=>`
+   <div class="processed-row">
+    <strong>${labels[x.type]}</strong> — ${escapeHTML(x.name)}
+    (${escapeHTML(x.phone)}) · ${x.processedAt.toLocaleTimeString()}
+   </div>
+  `).join("")
+  :"Nothing processed yet.";
+}
+
+render();
+</script>
+</body>
+</html>
